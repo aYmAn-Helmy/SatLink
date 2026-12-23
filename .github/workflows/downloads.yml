@@ -1,0 +1,27 @@
+name: Publish SatLink downloads
+on:
+  push:
+    branches: [main]
+    paths: ['SHA256SUMS']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify packaged files
+        run: |
+          mkdir -p android downloads
+          cat packages/UT4B_V2.apk.??? > android/UT4B_V2.apk
+          cat packages/SatLink-Desktop-1.0-Windows-x64.zip.??? > downloads/SatLink-Desktop-1.0-Windows-x64.zip
+          sha256sum --check SHA256SUMS
+          unzip -tq downloads/SatLink-Desktop-1.0-Windows-x64.zip
+      - name: Publish verified downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.0 --target "$GITHUB_SHA" --title "SatLink Desktop 1.0.0" --notes "Independent Windows x64 client and the original UT4B V2 Android reference APK. Tested with a simulated receiver. The Windows executable is unsigned." downloads/*.zip android/*.apk SHA256SUMS
