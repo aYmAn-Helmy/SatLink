@@ -26,6 +26,9 @@ jobs:
           unzip -p downloads/SatLink-Desktop-1.0-Windows-x64.zip SatLink/media/ffmpeg.exe > dist/ffmpeg.exe
           npm ci --prefix tools
           python3 tools/build.py
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          sh test/sample.sh
           (cd desktop && go test -race ./...)
           cd downloads
           sha256sum SatLink-Desktop-1.1-Windows-x64.zip > SHA256SUMS
