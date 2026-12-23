@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SatLink Desktop</title>
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="icons.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand" dir="ltr">
+        <img src="mark.svg" alt="" /><strong>SatLink</strong><span>DESKTOP</span>
+      </div>
+      <div class="headtools">
+        <button id="status" class="device" disabled>
+          <span class="lamp"></span><b id="statusText">غير متصل</b><span id="ipTag" dir="ltr"></span>
+        </button>
+        <span class="vr"></span
+        ><button class="icon" id="help" title="مساعدة واختصارات" data-i="CircleHelp"></button>
+        <button class="icon" id="settings" title="الإعدادات" data-i="Settings"></button>
+        <button class="icon quit" id="quit" title="إغلاق البرنامج" data-i="Power"></button>
+      </div>
+    </header>
+    <main id="landing">
+      <div class="intro">
+        <section class="connect">
+          <div class="device-name" dir="ltr"><i data-i="Radio"></i> SENATOR BLACK AI</div>
+          <h1>اتصل بالرسيفر</h1>
+          <p>وصّل الكمبيوتر والرسيفر بنفس الراوتر، وافتح قناة فضائية على التلفزيون.</p>
+          <button class="primary big" id="discover">
+            <i data-i="ScanLine"></i><span>بحث تلقائي عن الرسيفر</span>
+          </button>
+          <div class="or">أو أدخل العنوان يدويًا</div>
+          <form id="ipForm">
+            <div class="field ltr">
+              <i data-i="Network"></i
+              ><input
+                dir="ltr"
+                id="ip"
+                maxlength="15"
+                inputmode="decimal"
+                placeholder="192.168.1.25"
+                aria-label="عنوان IP للرسيفر"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <button class="secondary" id="go">اتصال</button>
+          </form>
+          <button id="ipHelp" class="text"><i data-i="Info"></i>أين أجد عنوان IP؟</button>
+          <div class="connMessage" id="connMessage" role="status" hidden></div>
+        </section>
+        <div class="art"><img src="dish.svg" alt="" /></div>
+      </div>
+      <footer>
+        <span><i data-i="Wifi"></i> البث عبر الشبكة المحلية</span><b dir="ltr">SatLink &nbsp; / &nbsp; 1.0.0</b>
+      </footer>
+    </main>
+    <main id="watch" hidden>
+      <aside id="library">
+        <div class="listhead">
+          <h2>القنوات <span id="count">0</span></h2>
+          <button id="sync" title="تحديث قائمة القنوات" class="icon" data-i="RefreshCw"></button>
+        </div>
+        <div class="search field">
+          <i data-i="Search"></i
+          ><input
+            id="search"
+            placeholder="ابحث بالاسم أو الرقم"
+            autocomplete="off"
+            aria-label="البحث في القنوات"
+          /><kbd>/</kbd>
+        </div>
+        <div class="tabs" id="tabs">
+          <button data-tab="all" class="selected">الكل</button
+          ><button data-tab="fav"><i data-i="Heart"></i> المفضلة</button
+          ><button data-tab="radio"><i data-i="Radio"></i> راديو</button>
+        </div>
+        <div class="filter">
+          <i data-i="SatelliteDish"></i
+          ><select id="sat" aria-label="اختيار القمر">
+            <option value="">كل الأقمار</option></select
+          ><i data-i="ChevronDown"></i>
+        </div>
+        <div id="scanInfo" hidden role="status"></div>
+        <div id="rows"></div>
+      </aside>
+      <div class="stage">
+        <section class="screen" id="screen">
+          <video id="video" playsinline preload="auto"></video>
+          <div id="flag" hidden><span></span>مباشر</div>
+          <div id="curtain">
+            <i data-i="MonitorPlay"></i><strong id="videoTitle">اختر قناة لبدء المشاهدة</strong>
+            <p id="videoDesc"></p>
+            <button id="retry" class="secondary" hidden><i data-i="RefreshCw"></i> إعادة المحاولة</button>
+          </div>
+          <div class="controls" dir="ltr">
+            <button id="toggleList" class="icon" data-i="PanelRightClose" title="قائمة القنوات"></button
+            ><span class="vr"></span>
+            <button class="icon" id="prev" data-i="SkipBack" title="القناة السابقة"></button>
+            <button class="icon play" id="play" data-i="Play" title="تشغيل أو إيقاف مؤقت"></button>
+            <button class="icon" id="next" data-i="SkipForward" title="القناة التالية"></button>
+            <button class="icon" id="stop" data-i="Square" title="إيقاف البث"></button>
+            <button class="icon" id="mute" data-i="Volume2" title="كتم الصوت"></button>
+            <input
+              id="volume"
+              type="range"
+              min="0"
+              max="100"
+              value="75"
+              title="مستوى الصوت"
+              aria-label="مستوى الصوت"
+            />
+            <div class="spacer"></div>
+            <button class="icon" id="audio" data-i="AudioLines" title="المسار الصوتي"></button>
+            <button class="icon" id="ratio" data-i="Expand" title="نسبة العرض"></button>
+            <button class="icon" id="pip" data-i="PictureInPicture2" title="نافذة عائمة"></button>
+            <button class="icon" id="full" data-i="Maximize" title="ملء الشاشة"></button>
+          </div>
+          <div id="slate" hidden></div>
+        </section>
+        <section class="under">
+          <div id="nowLogo" class="biglogo"><i data-i="TvMinimal"></i></div>
+          <div class="playing">
+            <h2 id="title" dir="auto">اختر قناة</h2>
+            <span id="freq"></span>
+          </div>
+          <button class="icon" id="like" data-i="Heart" title="إضافة إلى المفضلة"></button>
+          <div class="spacer"></div>
+          <button id="meter" title="تفاصيل الإشارة">
+            <span
+              >القوة <b dir="ltr" id="str">—</b><em><u id="barS"></u></em></span
+            ><span
+              >الجودة <b dir="ltr" id="qua">—</b><em><u id="barQ"></u></em
+            ></span>
+          </button>
+        </section>
+        <section class="guide">
+          <div>
+            <small>الآن</small><strong id="now" dir="auto">دليل البرامج غير متاح</strong
+            ><span id="nowTime" dir="ltr"></span>
+          </div>
+          <div>
+            <small>التالي</small><strong id="later" dir="auto">—</strong
+            ><span id="laterTime" dir="ltr"></span>
+          </div>
+          <button id="epg" title="دليل البرامج" class="icon" data-i="CalendarClock"></button
+          ><b id="progress"></b>
+        </section>
+      </div>
+    </main>
+    <dialog id="modal">
+      <div class="dhead">
+        <h2 id="dialogTitle"></h2>
+        <button data-i="X" class="icon" id="hide" title="إغلاق"></button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

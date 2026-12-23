@@ -1,0 +1,15 @@
+﻿SatLink Desktop 1.0.0
+Independent implementation of the receiver protocol observed in the user-supplied Android package. This is a private build for the supplied device. The channel logos were taken from that package. The original names and logos belong to their respective owners. No manufacturer affiliation is claimed.
+
+The media directory contains the unmodified FFmpeg command-line executable from the imageio-ffmpeg 0.6.0 win_amd64 wheel. Its original filename is ffmpeg-win-x86_64-v7.1.exe. The file was renamed to ffmpeg.exe. The desktop client runs it as a separate, replaceable program. It is not linked into the client.
+FFmpeg 7.1 essentials build by Gyan, GPL version 3 enabled. Copyright the FFmpeg developers and individual library contributors.
+FFmpeg source for release 7.1
+https://ffmpeg.org/releases/ffmpeg-7.1.tar.xz
+Build provider and build/source information
+https://www.gyan.dev/ffmpeg/builds/
+https://github.com/GyanD/codexffmpeg
+Package source and distribution
+https://pypi.org/project/imageio-ffmpeg/0.6.0/
+The original build configuration is in FFmpeg-build.txt. See GPL-3.txt for the license.
+
+The program includes the Go runtime and standard library, Lucide icons and the Vazirmatn variable font. The relevant notices are in this directory.

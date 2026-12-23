@@ -1,0 +1,14 @@
+SatLink Desktop 1.0.0
+Independent desktop client. No installation or compilation is needed to run the packaged Windows build.
+
+Build the application from this folder with the Go 1.25 toolchain or newer. There are no third-party Go modules.
+In PowerShell, in the extracted source folder, run
+
+$env:GOOS = 'windows'
+$env:GOARCH = 'amd64'
+$env:CGO_ENABLED = '0'
+go build -buildvcs=false -trimpath -ldflags '-s -w -H=windowsgui' -o SatLink-Desktop.exe .
+
+Keep the separate media folder from the distribution next to the executable. The above build omits only the cosmetic Windows icon and version resources. The distributed release also includes the icon and version added by resedit 2.0.3. The interface assets are already in the source tree.
+
+For Linux tests, use 'go test -buildvcs=false ./...' with FFmpeg available. The decoder test expects a local two-audio-track MPEG-TS sample named ../test/sample.ts. The optional integration harness is intentionally skipped without UT4B_E2E. No tests are compiled into the release binary.

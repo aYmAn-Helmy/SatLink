@@ -1,0 +1,17 @@
+/desktop/ui/logos/
+/desktop/*.exe
+/desktop/satlink
+/dist/
+/tools/node_modules/
+/test/*.png
+/test/*.ts
+/test/*.mp4
+/test/address
+*.log
+*.tmp
+__pycache__/
+settings.json
+channels-*.json
+/tools/node_modules
+/android/*.apk
+/downloads/*.zip
