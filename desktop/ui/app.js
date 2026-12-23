@@ -24,7 +24,7 @@ let prefs = {},
   tab = 'all',
   id = '',
   pending = '',
-  follow = true,
+  follow = false,
   followPause = 0,
   save = false,
   high = false,
@@ -151,6 +151,7 @@ function help() {
     infoRow(a, b)
 }
 $('ipHelp').onclick = $('help').onclick = help
+let remoteControl = false, direct = true, compatible = false
 function settings() {
   popup('الإعدادات', '')
   toggle(
@@ -172,6 +173,11 @@ function settings() {
       save = on
     },
   )
+  toggle('التحكم في قناة التلفزيون', 'عند اختيار قناة يدويًا تتغير على التلفزيون أيضًا. يُغلق عند إعادة تشغيل البرنامج.', remoteControl, async on => { remoteControl = on })
+  toggle('وضع التوافق', 'فعّله عند ظهور تشوّش أو تقطيع. يعيد ترميز الفيديو على الكمبيوتر لهذه الجلسة.', compatible, async on => {
+    compatible = on
+    if (online && id && !localFile && !stopped) start(id, false, true, selectedTrack)
+  })
   if (online)
     toggle('الجودة العالية', 'يرسل أمر تغيير الجودة للرسيفر ويعيد فتح البث.', high, async (on) => {
       await api('quality', { on })
@@ -525,7 +531,7 @@ async function signalPanel() {
   if (stopped && id)
     choice('العودة للقناة', 'Play', () => {
       closeModal()
-      start(id, true, true)
+      start(id, false, true)
     })
   await pollSignal()
   paintSignal()
@@ -795,6 +801,7 @@ async function attach(ticket, n, sig) {
         continue
       }
       const mime = mediaType(init)
+      if (direct && mime.startsWith('audio') && !byId.get(id)?.radio) throw new Error('ترميز الفيديو يتطلب وضع التوافق.')
       if (!MediaSource.isTypeSupported(mime))
         throw new Error('مشغل النظام لا يدعم هذا الترميز. افتح البرنامج من Edge أو Chrome.')
       sb = stream.addSourceBuffer(mime)
@@ -812,7 +819,7 @@ async function attach(ticket, n, sig) {
     sb.appendBuffer(data)
     await waitEvent(sb, 'updateend', sig)
     if (n !== requestNo) return
-    if (!appended) {
+    if (!appended && sb.buffered.length && sb.buffered.end(0) - sb.buffered.start(0) >= 1.6) {
       appended = true
       resume()
     }
@@ -856,6 +863,7 @@ function failed(msg, n) {
   const sid = id,
     tr = selectedTrack,
     local = localFile
+  if (!lastSuccess && playingTicket) direct = false
   clearVideo()
   pending = ''
   setIcon('play', 'Play')
@@ -863,13 +871,13 @@ function failed(msg, n) {
     curtain('تعذّر تشغيل الملف', 'اختر ملفًا بصيغة متوافقة مثل MP4 أو MP3.', 'CircleAlert')
     return
   }
-  if (online && retrying < 1 && sid) {
+  if (online && retrying < 3 && sid) {
     retrying++
     curtain('إعادة الاتصال بالبث…', 'جارٍ طلب رابط جديد من الرسيفر')
     const ticket = requestNo
     setTimeout(() => {
       if (requestNo === ticket && !stopped) start(sid, false, true, tr, true)
-    }, 850)
+    }, 600 * retrying)
   } else {
     stopped = true
     curtain('تعذّر تشغيل القناة', msg || 'اختر قناة أخرى أو أعد المحاولة.', 'CircleAlert', true)
@@ -878,7 +886,8 @@ function failed(msg, n) {
 }
 async function start(sid, tune = false, fresh = false, track = 0, again = false) {
   if (!online || !sid || tuning) return
-  if (!again) retrying = 0
+  tune = tune && remoteControl
+  if (!again) { retrying = 0; direct = !compatible }
   clearVideo()
   const n = requestNo
   id = sid
@@ -903,7 +912,7 @@ async function start(sid, tune = false, fresh = false, track = 0, again = false)
   curtain(tune ? 'جارٍ تغيير القناة…' : 'جارٍ فتح البث…', byId.get(sid)?.name || 'Senator Black AI')
   controller = new AbortController()
   try {
-    const r = await api('play', { id: sid, tune, track, fresh }, controller.signal)
+    const r = await api('play', { id: sid, tune, track, fresh, direct }, controller.signal)
     if (requestNo !== n) return
     pending = ''
     playingTicket = r.ticket
@@ -952,7 +961,7 @@ function togglePlay() {
       loadFile()
       return
     }
-    if (id && online) start(id, true, true)
+    if (id && online) start(id, false, true)
     else if (visible.length) start(visible[0].id, true)
     return
   }
@@ -980,7 +989,7 @@ $('next').onclick = () => jump(1)
 $('prev').onclick = () => jump(-1)
 $('stop').onclick = stop
 $('play').onclick = togglePlay
-$('retry').onclick = () => start(id, true, true)
+$('retry').onclick = () => start(id, false, true)
 function muteIcon() {
   setIcon('mute', v.muted || !v.volume ? 'VolumeX' : v.volume < 0.4 ? 'Volume1' : 'Volume2')
   $('mute').title = v.muted ? 'تشغيل الصوت' : 'كتم الصوت'
@@ -1130,7 +1139,7 @@ async function pollRemote() {
     failureCount = 0
     if (s.id) {
       lastSeen = s.id
-      if (follow && s.id !== id && !stopped) start(s.id, false)
+      if (follow && s.id !== id && !stopped) start(s.id, false, true)
     }
   } catch (e) {
     if (g === gen && online) {
@@ -1162,7 +1171,7 @@ setInterval(async () => {
         if (v.currentTime > playHead + 0.02) {
           playHead = v.currentTime
           lastSuccess = Date.now()
-        } else if (Date.now() - lastSuccess > 13000) failed('توقف وصول الصورة من الرسيفر.', requestNo)
+        } else if (Date.now() - lastSuccess > 8500) failed('توقف وصول الصورة من الرسيفر.', requestNo)
       }
     }
   } catch {}

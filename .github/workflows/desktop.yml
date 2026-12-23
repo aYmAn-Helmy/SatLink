@@ -1,0 +1,36 @@
+name: Build SatLink 1.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/desktop.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.5'
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and test
+        run: |
+          python3 tools/restore.py
+          mkdir -p dist
+          unzip -p downloads/SatLink-Desktop-1.0-Windows-x64.zip SatLink/media/ffmpeg.exe > dist/ffmpeg.exe
+          npm ci --prefix tools
+          python3 tools/build.py
+          (cd desktop && go test -race ./...)
+          cd downloads
+          sha256sum SatLink-Desktop-1.1-Windows-x64.zip > SHA256SUMS
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.1.0 --target "$GITHUB_SHA" --title "SatLink Desktop 1.1.0" --notes "Independent channel selection by default, optional TV control, H.264 passthrough with compatibility fallback, startup buffering and reconnect attempts. Tested with a simulated receiver. Unsigned Windows executable." downloads/SatLink-Desktop-1.1-Windows-x64.zip downloads/SHA256SUMS

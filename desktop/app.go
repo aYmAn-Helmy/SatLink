@@ -28,13 +28,14 @@ var assets embed.FS
 
 type dict map[string]any
 type prefs struct {
-	IP        string            `json:"ip"`
-	UID       string            `json:"uid"`
-	Follow    bool              `json:"follow"`
-	Save      bool              `json:"save"`
-	Volume    float64           `json:"volume"`
-	Favorites map[string]bool   `json:"favorites"`
-	Links     map[string]string `json:"links"`
+	IP          string            `json:"ip"`
+	UID         string            `json:"uid"`
+	ModeVersion int               `json:"modeVersion"`
+	Follow      bool              `json:"follow"`
+	Save        bool              `json:"save"`
+	Volume      float64           `json:"volume"`
+	Favorites   map[string]bool   `json:"favorites"`
+	Links       map[string]string `json:"links"`
 }
 type cmd struct {
 	Freq, Rate, Angle int
@@ -43,6 +44,7 @@ type cmd struct {
 	Action            string  `json:"action"`
 	IP                string  `json:"ip"`
 	ID                string  `json:"id"`
+	Direct            bool    `json:"direct"`
 	Tune              bool    `json:"tune"`
 	Fresh             bool    `json:"fresh"`
 	Track             int     `json:"track"`
@@ -71,9 +73,13 @@ type app struct {
 func newApp(dir, ffmpeg string) *app {
 	os.MkdirAll(dir, 0700)
 	a := &app{base: dir, deck: &player{exe: ffmpeg}}
-	a.cfg = prefs{Follow: true, Volume: 0.75}
+	a.cfg = prefs{Volume: 0.75}
 	b, _ := os.ReadFile(filepath.Join(dir, "settings.json"))
 	json.Unmarshal(b, &a.cfg)
+	if a.cfg.ModeVersion == 0 {
+		a.cfg.Follow = false
+		a.cfg.ModeVersion = 1
+	}
 	if !regexp.MustCompile("^[0-9a-f:-]{54}$").MatchString(a.cfg.UID) {
 		a.cfg.UID = identity()
 	}
@@ -432,7 +438,7 @@ func (a *app) play(ctx context.Context, c cmd) (dict, error) {
 		}
 	}
 	a.current = c.ID
-	token := a.deck.prepare(target, c.Track)
+	token := a.deck.prepare(target, c.Track, c.Direct)
 	return dict{"ticket": token, "saved": saved, "id": c.ID}, nil
 }
 func (a *app) do(ctx context.Context, c cmd) (dict, error) {

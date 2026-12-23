@@ -27,7 +27,7 @@ with sync_playwright() as w:
   p.click('#rows .item');p.fill('#search','')
   p.wait_for_function("()=>id.endsWith('4852') && v.currentTime>0.3",timeout=14000);state()
   p.click('#settings');shot('settings')
-  p.click('#body label:nth-child(1)');p.click('#body label:nth-child(2)');p.wait_for_function('()=>!follow&&save')
+  assert p.evaluate('()=>!follow&&!remoteControl');p.click('#body label:nth-child(2)');p.wait_for_function('()=>!follow&&save')
   p.click('#hide')
   urllib.request.urlopen(url.replace('test/','remote?id=00120000104854')).read()
   p.wait_for_timeout(5000)

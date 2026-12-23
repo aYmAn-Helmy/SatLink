@@ -29,7 +29,7 @@ with ZipFile(buf,'w',compression=ZIP_DEFLATED) as z:
   if p.is_file() and p.suffix in ('.go','.mod','.js','.html','.svg','.css','.woff2','.webp'):
    z.write(p,p.relative_to(source))
  z.write('tools/Build.txt','Build.txt')
-dest=Path('downloads/SatLink-Desktop-1.0-Windows-x64.zip')
+dest=Path('downloads/SatLink-Desktop-1.1-Windows-x64.zip')
 with ZipFile(dest,'w',compression=ZIP_DEFLATED) as z:
  for p in ['dist/SatLink-Desktop.exe','Readme-ar.txt']:z.write(p,'SatLink/'+Path(p).name)
  z.write(media,'SatLink/media/ffmpeg.exe')

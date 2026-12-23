@@ -201,6 +201,11 @@ func TestControl(t *testing.T) {
 	target := a.stored[2].ID
 	issue(cmd{Action: "favorite", ID: target, On: true})
 	issue(cmd{Action: "save", On: true})
+	before := s.sid.Load()
+	issue(cmd{Action: "play", ID: target, Direct: true})
+	if s.sid.Load() != before {
+		t.Fatal("independent stream changed TV")
+	}
 	v := issue(cmd{Action: "play", ID: target, Tune: true})
 	if s.sid.Load() != target || a.deck.getURL(v["ticket"].(string)) != "http://192.168.1.22:8085/player.90386" {
 		t.Fatal("tune or url", v)

@@ -20,6 +20,7 @@ type player struct {
 	client                   *http.Client
 	mu                       sync.Mutex
 	exe, ticket, target, msg string
+	direct                   bool
 	track                    int
 	tracks                   []string
 	cancel                   context.CancelFunc
@@ -28,12 +29,13 @@ type player struct {
 }
 
 func (p *player) active() bool { p.mu.Lock(); defer p.mu.Unlock(); return p.ticket != "" }
-func (p *player) prepare(url string, track int) string {
+func (p *player) prepare(url string, track int, direct bool) string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.ticket = randToken()
 	p.target = url
 	p.track = track
+	p.direct = direct
 	p.msg = ""
 	p.tracks = nil
 	p.started = false
@@ -105,11 +107,18 @@ func (p *player) listenLog(stderr io.Reader, t string) {
 		}
 	}
 }
-func ffArgs(track int) []string {
-	return []string{"-hide_banner", "-nostdin", "-loglevel", "info", "-nostats", "-protocol_whitelist", "pipe", "-fflags", "+genpts+discardcorrupt", "-analyzeduration", "2000000", "-probesize", "4000000", "-f", "mpegts", "-scan_all_pmts", "1", "-i", "pipe:0", "-map", "0:V:0?", "-map", fmt.Sprintf("0:a:%d?", track), "-sn", "-dn", "-map_metadata", "-1",
-		"-c:v", "libx264", "-threads", "4", "-preset", "veryfast", "-tune", "zerolatency", "-vf", "yadif=deint=interlaced,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p", "-crf", "19", "-g", "25", "-bf", "0", "-profile:v", "main",
+func ffArgs(track int) []string { return streamArgs(track, false) }
+func streamArgs(track int, direct bool) []string {
+	args := []string{"-hide_banner", "-nostdin", "-loglevel", "info", "-nostats", "-protocol_whitelist", "pipe", "-fflags", "+genpts+discardcorrupt", "-analyzeduration", "2000000", "-probesize", "4000000", "-f", "mpegts", "-scan_all_pmts", "1", "-i", "pipe:0", "-map", "0:V:0?", "-map", fmt.Sprintf("0:a:%d?", track), "-sn", "-dn", "-map_metadata", "-1"}
+	if direct {
+		args = append(args, "-c:v", "copy")
+	} else {
+		args = append(args,
+			"-c:v", "libx264", "-threads", "4", "-preset", "ultrafast", "-tune", "zerolatency", "-vf", "yadif=deint=interlaced,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p", "-crf", "19", "-g", "25", "-bf", "0", "-profile:v", "main")
+	}
+	return append(args,
 		"-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "160k", "-af", "aresample=async=1000:first_pts=0",
-		"-max_interleave_delta", "500000", "-avoid_negative_ts", "make_zero", "-movflags", "+frag_keyframe+empty_moov+default_base_moof", "-frag_duration", "400000", "-flush_packets", "1", "-f", "mp4", "pipe:1"}
+		"-max_interleave_delta", "500000", "-avoid_negative_ts", "make_zero", "-movflags", "+frag_keyframe+empty_moov+default_base_moof", "-frag_duration", "400000", "-flush_packets", "1", "-f", "mp4", "pipe:1")
 }
 
 type liveConn struct{ net.Conn }
@@ -144,7 +153,7 @@ func (p *player) stream(w http.ResponseWriter, r *http.Request, t string) {
 		return
 	}
 	p.started = true
-	target, track := p.target, p.track
+	target, track, direct := p.target, p.track, p.direct
 	ctx, cancel := context.WithCancel(r.Context())
 	done := make(chan struct{})
 	p.cancel = cancel
@@ -176,7 +185,7 @@ func (p *player) stream(w http.ResponseWriter, r *http.Request, t string) {
 		return
 	}
 	defer resp.Body.Close()
-	process := exec.CommandContext(ctx, p.exe, ffArgs(track)...)
+	process := exec.CommandContext(ctx, p.exe, streamArgs(track, direct)...)
 	hide(process)
 	stdin, e1 := process.StdinPipe()
 	out, e2 := process.StdoutPipe()
